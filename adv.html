@@ -1,0 +1,178 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>🚗 Ultimate Car Rush</title>
+<style>
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+  body {
+    overflow: hidden;
+    background: linear-gradient(#0a0a0a, #000);
+    font-family: 'Poppins', sans-serif;
+    color: white;
+  }
+  canvas {
+    display: block;
+    margin: 0 auto;
+    background: linear-gradient(to bottom, #111, #222);
+    border: 3px solid #66ccff;
+    box-shadow: 0 0 30px #66ccff55;
+    border-radius: 10px;
+  }
+  #hud {
+    position: fixed;
+    top: 10px;
+    left: 20px;
+    font-size: 1.1em;
+    text-shadow: 0 0 5px cyan;
+  }
+  #hud span { margin-right: 20px; }
+  #title {
+    text-align: center;
+    margin-top: 20px;
+    font-size: 1.5em;
+    color: #66ccff;
+    text-shadow: 0 0 15px #66ccff;
+  }
+</style>
+</head>
+<body>
+  <div id="title">🚗 ULTIMATE CAR RUSH</div>
+  <div id="hud">
+    <span id="score">Score: 0</span>
+    <span id="lives">Lives: 3</span>
+    <span id="speed">Speed: 0</span>
+  </div>
+  <canvas id="gameCanvas" width="400" height="600"></canvas>
+  <audio id="crashSound" src="https://cdn.pixabay.com/download/audio/2022/03/15/audio_f3f1e7a47b.mp3?filename=explosion-6087.mp3"></audio>
+  <audio id="nitroSound" src="https://cdn.pixabay.com/download/audio/2021/08/04/audio_7f91f50bfa.mp3?filename=engine-boost-4467.mp3"></audio>
+
+<script>
+const canvas = document.getElementById("gameCanvas");
+const ctx = canvas.getContext("2d");
+const crashSound = document.getElementById("crashSound");
+const nitroSound = document.getElementById("nitroSound");
+let score = 0, lives = 3, speed = 5;
+let keys = {}, frame = 0;
+let nitro = false, bgY = 0;
+
+// Player
+const car = { x: 180, y: 500, w: 40, h: 70, color: "#ff3333" };
+// Enemies
+const enemies = [];
+for (let i = 0; i < 4; i++) resetEnemy(i);
+
+// Controls
+document.addEventListener("keydown", e => keys[e.key] = true);
+document.addEventListener("keyup", e => keys[e.key] = false);
+
+function resetEnemy(i) {
+  enemies[i] = {
+    x: Math.random() * 340,
+    y: -Math.random() * 600,
+    w: 40,
+    h: 70,
+    color: "#00ff99"
+  };
+}
+
+function drawCar(obj, glow) {
+  ctx.shadowBlur = glow ? 20 : 0;
+  ctx.shadowColor = glow ? obj.color : "transparent";
+  ctx.fillStyle = obj.color;
+  ctx.fillRect(obj.x, obj.y, obj.w, obj.h);
+}
+
+function moveCar() {
+  if (keys["ArrowLeft"] && car.x > 0) car.x -= speed * 0.6;
+  if (keys["ArrowRight"] && car.x < canvas.width - car.w) car.x += speed * 0.6;
+  if (keys["ArrowUp"] && car.y > 0) car.y -= speed * 0.5;
+  if (keys["ArrowDown"] && car.y < canvas.height - car.h) car.y += speed * 0.5;
+
+  if (keys[" "]) { // Nitro boost
+    nitro = true;
+    speed = Math.min(speed + 0.2, 12);
+    if (frame % 30 === 0) nitroSound.play();
+  } else {
+    nitro = false;
+    speed = Math.max(5, speed - 0.1);
+  }
+}
+
+function drawRoad() {
+  const grad = ctx.createLinearGradient(0, 0, canvas.width, canvas.height);
+  grad.addColorStop(0, "#050505");
+  grad.addColorStop(1, nitro ? "#222266" : "#111");
+  ctx.fillStyle = grad;
+  ctx.fillRect(0, 0, canvas.width, canvas.height);
+
+  ctx.fillStyle = "#888";
+  ctx.fillRect(150, 0, 10, canvas.height);
+  ctx.fillRect(240, 0, 10, canvas.height);
+}
+function moveEnemies() {
+  enemies.forEach(e => {
+    e.y += speed;
+    if (e.y > 600) {
+      e.y = -100;
+      e.x = Math.random() * 340;
+      score++;
+    }
+    // Collision
+    if (isCollide(car, e)) {
+      crashSound.play();
+      lives--;
+      e.y = -100;
+      e.x = Math.random() * 340;
+      if (lives <= 0) gameOver();
+    }
+  });
+}
+
+function drawEnemies() {
+  enemies.forEach(e => drawCar(e));
+}
+
+function isCollide(a, b) {
+  return !(
+    a.y + a.h < b.y ||
+    a.y > b.y + b.h ||
+    a.x + a.w < b.x ||
+    a.x > b.x + b.w
+  );
+}
+
+function drawParticles() {
+  if (nitro) {
+    ctx.fillStyle = "rgba(0,255,255,0.3)";
+    for (let i = 0; i < 10; i++) {
+      ctx.fillRect(car.x + 10 + Math.random() * 15, car.y + car.h, 2, 5);
+    }
+  }
+}
+function updateHUD() {
+  document.getElementById("score").textContent = "Score: " + score;
+  document.getElementById("lives").textContent = "Lives: " + lives;
+  document.getElementById("speed").textContent = "Speed: " + speed.toFixed(1);
+}
+
+function gameOver() {
+  alert("💥 GAME OVER 💥\nYour Score: " + score);
+  window.location.reload();
+}
+
+function loop() {
+  frame++;
+  drawRoad();
+  moveCar();
+  moveEnemies();
+  drawEnemies();
+  drawCar(car, nitro);
+  drawParticles();
+  updateHUD();
+  requestAnimationFrame(loop);
+}
+loop();
+</script>
+</body>
+</html>
